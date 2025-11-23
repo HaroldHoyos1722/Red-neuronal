@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Spam Predictor — Logistic</title>
+    <title>Spam Predictor — Red neuronal</title>
     <style>
         :root {
             --bg1: #0f172a;
@@ -228,7 +228,7 @@
     <div class="wrap">
         <div class="card">
             <header>
-                <h1>Detector de SPAM (Regresión Logística)</h1>
+                <h1>Detector de SPAM (Red neuronal)</h1>
                 <p>Introduce las métricas del correo. Devuelve probabilidad (0-1) y clase (1 = spam, 0 = no spam).</p>
             </header>
 
@@ -278,11 +278,6 @@
                         <div style="height:12px;"></div>
                         <div id="badge" class="badge nospam" style="margin-top:8px;">No spam</div>
                     </div>
-                </div>
-
-                <div style="margin-top:14px; color:var(--muted); font-size:13px;">
-                    <strong>Interpretable:</strong>
-                    <div id="equation">h(x) = intercept + Σ coef_i * x_i</div>
                 </div>
             </form>
 
@@ -401,6 +396,7 @@
             badge.className = "badge nospam";
         }
     </script>
+
 
 
 </body>
