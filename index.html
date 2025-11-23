@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Spam Predictor — Logistic</title>
+    <style>
+        :root {
+            --bg1: #0f172a;
+            --bg2: #001e3c;
+            --card: rgba(255, 255, 255, 0.06);
+            --glass: rgba(255, 255, 255, 0.04);
+            --accent: #7c3aed;
+            --accent-2: #06b6d4;
+            --success: #16a34a;
+            --danger: #ef4444;
+            --muted: #94a3b8;
+            --glass-border: rgba(255, 255, 255, 0.06);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            background: linear-gradient(160deg, var(--bg1), var(--bg2));
+            color: #e6eef8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .wrap {
+            width: 100%;
+            max-width: 980px;
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            gap: 28px;
+            align-items: start;
+        }
+
+        .card {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.02));
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: 0 6px 30px rgba(2, 6, 23, 0.6);
+            border: 1px solid var(--glass-border);
+        }
+
+        header h1 {
+            margin: 0 0 6px 0;
+            font-size: 20px;
+            letter-spacing: -0.2px;
+        }
+
+        header p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        form .field {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-top: 14px;
+        }
+
+        label {
+            min-width: 160px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        input[type="number"],
+        input[type="text"] {
+            flex: 1;
+            background: var(--glass);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            padding: 10px 12px;
+            border-radius: 10px;
+            color: inherit;
+            font-size: 14px;
+            outline: none;
+            transition: box-shadow .15s ease;
+        }
+
+        input[type="number"]:focus,
+        input[type="text"]:focus {
+            box-shadow: 0 6px 18px rgba(124, 58, 237, 0.14);
+        }
+
+        .toggle {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            color: white;
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+            box-shadow: 0 6px 18px rgba(7, 89, 133, 0.18);
+            transition: transform .08s ease, opacity .12s;
+        }
+
+        .btn:active {
+            transform: translateY(1px) scale(.998);
+        }
+
+        .btn.secondary {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            color: var(--muted);
+            box-shadow: none;
+        }
+
+        .result {
+            margin-top: 18px;
+            padding: 14px;
+            border-radius: 12px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .prob {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.6px;
+        }
+
+        .label {
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .badge {
+            padding: 8px 12px;
+            border-radius: 999px;
+            font-weight: 700;
+            color: white;
+            display: inline-block;
+        }
+
+        .spam {
+            background: linear-gradient(90deg, var(--danger), #d946ef);
+        }
+
+        .nospam {
+            background: linear-gradient(90deg, var(--success), #10b981);
+        }
+
+        /* sidebar */
+        .sidebar {
+            position: relative;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .sidebar .info {
+            padding: 16px;
+            border-radius: 12px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .coef-list {
+            display: grid;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .coef-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.01);
+            font-size: 13px;
+        }
+
+        footer {
+            margin-top: 12px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        /* responsive */
+        @media (max-width:920px) {
+            .wrap {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                order: -1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <div class="card">
+            <header>
+                <h1>Detector de SPAM (Regresión Logística)</h1>
+                <p>Introduce las métricas del correo. Devuelve probabilidad (0-1) y clase (1 = spam, 0 = no spam).</p>
+            </header>
+
+            <form id="spamForm" onsubmit="return false;" aria-label="Formulario de detección de spam"
+                style="margin-top:16px;">
+                <div class="field">
+                    <label for="links"># de links</label>
+                    <input id="links" type="number" min="0" step="1" value="0" required>
+                </div>
+
+                <div class="field">
+                    <label for="words"># de palabras</label>
+                    <input id="words" type="number" min="0" step="1" value="100" required>
+                </div>
+
+                <div class="field">
+                    <label for="offer">¿Contiene "offer"? (1 o 0)</label>
+                    <input id="offer" type="number" min="0" max="1" step="1" value="0" required>
+                </div>
+
+                <div class="field">
+                    <label for="reputation">Reputación del remitente (por ejemplo 0-10)</label>
+                    <input id="reputation" type="number" step="0.01" value="5.0" required>
+                </div>
+
+                <div class="field">
+                    <label for="caps">¿Exceso de mayúsculas? (1 o 0)</label>
+                    <input id="caps" type="number" min="0" max="1" step="1" value="0" required>
+                </div>
+
+                <div style="display:flex; gap:10px; margin-top:18px;">
+                    <button class="btn" type="button" onclick="compute()">Calcular</button>
+                    <button class="btn secondary" type="button" onclick="fillExample()">Ejemplo</button>
+                    <button class="btn secondary" type="button" onclick="resetForm()">Reset</button>
+                </div>
+
+                <div class="result" style="margin-top:18px;">
+                    <div>
+                        <div class="label">Probabilidad de SPAM</div>
+                        <div id="prob" class="prob">—</div>
+                        <div id="explain" style="color:var(--muted); font-size:13px; margin-top:6px;">Salida binaria: 1
+                            = spam, 0 = no spam</div>
+                    </div>
+
+                    <div style="text-align:right;">
+                        <div class="label">Clasificación</div>
+                        <div style="height:12px;"></div>
+                        <div id="badge" class="badge nospam" style="margin-top:8px;">No spam</div>
+                    </div>
+                </div>
+
+                <div style="margin-top:14px; color:var(--muted); font-size:13px;">
+                    <strong>Interpretable:</strong>
+                    <div id="equation">h(x) = intercept + Σ coef_i * x_i</div>
+                </div>
+            </form>
+
+            <footer>
+                <small>Dataset sacado de: <a href="https://www.kaggle.com/datasets/smayanj/spam-detection-dataset"
+                        target="_blank" style="color:#9be7ff;">spam-detection-dataset</a></small>
+            </footer>
+        </div>
+
+        <aside class="sidebar">
+            <div class="card info">
+                <strong>Pesos (orden de entradas):</strong>
+                <div class="coef-list" id="coefList">
+                    <!-- llenado por JS -->
+                </div>
+                <div style="margin-top:8px; color:var(--muted); font-size:13px;">
+                    <strong>Sesgos</strong> <span id="interceptSpan"></span>
+                </div>
+            </div>
+
+            <div class="card info">
+                <strong>Notas</strong>
+                <ul style="margin:8px 0 0 16px; color:var(--muted); font-size:13px;">
+                    <li>El umbral por defecto es 0.5</li>
+                    <li>Inputs binarios: 'offer' y 'caps' deben ser 0 o 1</li>
+                    <li>Reputación esperada en escala (0-10), pero el modelo acepta cualquier número real</li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+
+    <!-- TensorFlow.js -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+
+    <script>
+        let model;
+        const MODEL_URL = "./carpeta_js/model.json"; // <-- cambia si tu carpeta tiene otro nombre
+
+        async function loadModel() {
+            model = await tf.loadGraphModel(MODEL_URL);
+            console.log("Modelo cargado ✔");
+        }
+        loadModel();
+
+        // 🔄 Llenar coeficientes cuando el modelo cargue
+        function showCoefficients() {
+            const coefList = document.getElementById("coefList");
+            const interceptSpan = document.getElementById("interceptSpan");
+
+            // Pesos extraídos del modelo en Colab
+            const weights = [
+                { label: "Peso 1", value: -0.20368582 },
+                { label: "Peso 2", value: 0.5925213 },
+                { label: "Peso 3", value: 0.44724914 },
+                { label: "Peso 4", value: 0.13734098 }
+            ];
+
+            const bias = -6.557167;
+
+            coefList.innerHTML = "";
+            weights.forEach(w => {
+                const div = document.createElement("div");
+                div.className = "coef-item";
+                div.innerHTML = `<span>${w.label}</span><span>${w.value.toFixed(6)}</span>`;
+                coefList.appendChild(div);
+            });
+
+            interceptSpan.textContent = bias.toFixed(6);
+        }
+
+        // Llamar cuando la página cargue
+        document.addEventListener("DOMContentLoaded", showCoefficients);
+
+        // 📌 Función para predecir
+        async function compute() {
+            if (!model) return alert("Modelo aún no cargado");
+
+            const x = [
+                parseFloat(document.getElementById("links").value),
+                parseFloat(document.getElementById("words").value),
+                parseFloat(document.getElementById("offer").value),
+                parseFloat(document.getElementById("reputation").value),
+                parseFloat(document.getElementById("caps").value)
+            ];
+
+            const input = tf.tensor2d([x], [1, 5]);
+            const output = model.predict(input);
+            const prob = (await output.data())[0];
+
+            document.getElementById("prob").innerHTML = prob.toFixed(4);
+
+            const badge = document.getElementById("badge");
+            if (prob >= 0.5) {
+                badge.innerHTML = "SPAM";
+                badge.className = "badge spam";
+            } else {
+                badge.innerHTML = "No spam";
+                badge.className = "badge nospam";
+            }
+        }
+
+        // Botones auxiliares
+        function fillExample() {
+            document.getElementById("links").value = 4;
+            document.getElementById("words").value = 20;
+            document.getElementById("offer").value = 1;
+            document.getElementById("reputation").value = 2;
+            document.getElementById("caps").value = 1;
+        }
+
+        function resetForm() {
+            document.getElementById("spamForm").reset();
+            document.getElementById("prob").innerHTML = "—";
+            var badge = document.getElementById("badge");
+            badge.innerHTML = "No spam";
+            badge.className = "badge nospam";
+        }
+    </script>
+
+
+</body>
